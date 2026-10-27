@@ -83,6 +83,19 @@ $housekeeper->logBanner(sprintf(
     \Composer\InstalledVersions::getPrettyVersion('vitexsoftware/multiflexi-core'),
 ));
 
+// Graceful shutdown on SIGTERM / SIGINT: the handler only raises a flag. The duty
+// in progress finishes and logs its result, the remaining duties are not started
+// and the process exits (the timer starts the next cycle).
+if (\function_exists('pcntl_signal')) {
+    pcntl_async_signals(true);
+    $signalHandler = static function (int $signal) use ($housekeeper): void {
+        error_log(sprintf('Received signal %d — finishing the current duty, then exiting.', $signal));
+        $housekeeper->requestShutdown();
+    };
+    pcntl_signal(\SIGTERM, $signalHandler);
+    pcntl_signal(\SIGINT, $signalHandler);
+}
+
 do {
     try {
         $housekeeper->runAllDuties();
@@ -92,9 +105,10 @@ do {
 
     $housekeeper->cleanSatatusMessages();
 
-    if ($daemonize) {
-        sleep($cyclePause);
+    // Pause in one-second slices so a signal ends the wait at once.
+    for ($waited = 0; $daemonize && $waited < $cyclePause && !$housekeeper->isShutdownRequested(); ++$waited) {
+        sleep(1);
     }
-} while ($daemonize);
+} while ($daemonize && !$housekeeper->isShutdownRequested());
 
 $housekeeper->logBanner('MultiFlexi HouseKeeper ended');

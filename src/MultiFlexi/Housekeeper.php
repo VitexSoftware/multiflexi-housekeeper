@@ -31,6 +31,8 @@ class Housekeeper extends Engine
 
     private array $skipDuties = [];
 
+    private bool $shutdownRequested = false;
+
     public function __construct(bool $dryRun = false)
     {
         $this->myTable = '';
@@ -55,6 +57,22 @@ class Housekeeper extends Engine
         ];
     }
 
+    /**
+     * Ask the running cycle to stop after the duty in progress.
+     *
+     * Safe to call from a signal handler: it only sets a flag, so a duty is
+     * never interrupted half-way and its result is always logged.
+     */
+    public function requestShutdown(): void
+    {
+        $this->shutdownRequested = true;
+    }
+
+    public function isShutdownRequested(): bool
+    {
+        return $this->shutdownRequested;
+    }
+
     public function runAllDuties(): void
     {
         $cycleStart = microtime(true);
@@ -62,6 +80,12 @@ class Housekeeper extends Engine
 
         foreach ($this->duties as $duty) {
             $shortName = \Ease\Functions::baseClassName($duty);
+
+            if ($this->shutdownRequested) {
+                $this->addStatusMessage(sprintf(_('Shutdown requested — duty [%s] and the following ones not started'), $shortName), 'warning');
+
+                break;
+            }
 
             if (\in_array($shortName, $this->skipDuties, true)) {
                 $this->addStatusMessage(sprintf(_('Duty [%s] skipped via MULTIFLEXI_HOUSEKEEPER_SKIP_DUTIES'), $shortName), 'debug');

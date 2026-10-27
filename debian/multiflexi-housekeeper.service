@@ -9,6 +9,8 @@ Group=multiflexi
 EnvironmentFile=/etc/multiflexi/multiflexi.env
 ExecStart=/usr/bin/php /usr/lib/multiflexi-housekeeper/housekeeper.php
 TimeoutStartSec=600
+# SIGTERM lets the duty in progress finish; give it time before SIGKILL
+TimeoutStopSec=120
 StandardOutput=journal
 StandardError=journal
 
