@@ -50,6 +50,13 @@ class CredentialHealthCheck extends AbstractDuty
             return $this->result(0, ['Could not query runtemplates: '.$e->getMessage()]);
         }
 
+        // One check per credential per cycle, however many RunTemplates share it,
+        // read from the shared TTL cache when core provides it. Probing every
+        // RunTemplate x credential pair each cycle produced a steady stream of
+        // connections to remote services (spoje#20887).
+        /** @var array<int, \MultiFlexi\CredentialCheckResult|null> $checked */
+        $checked = [];
+
         foreach ($activeRts as $rtData) {
             try {
                 $rt = new \MultiFlexi\RunTemplate((int) $rtData['id']);
@@ -61,7 +68,7 @@ class CredentialHealthCheck extends AbstractDuty
                     }
 
                     try {
-                        $this->checkCredential((int) $credData['credentials_id'], (int) $rtData['id'], $errors, $affected);
+                        $this->checkCredential((int) $credData['credentials_id'], (int) $rtData['id'], $errors, $affected, $checked);
                     } catch (\Throwable $e) {
                         $this->log(sprintf(
                             'Exception checking credential #%d for RT#%d: %s',
@@ -79,8 +86,17 @@ class CredentialHealthCheck extends AbstractDuty
         return $this->result($affected, $errors);
     }
 
-    private function checkCredential(int $credentialId, int $runtemplateId, array &$errors, int &$affected): void
+    /**
+     * @param array<int, null|\MultiFlexi\CredentialCheckResult> $checked results already obtained in this cycle
+     */
+    private function checkCredential(int $credentialId, int $runtemplateId, array &$errors, int &$affected, array &$checked): void
     {
+        if (\array_key_exists($credentialId, $checked)) {
+            return; // already checked and reported in this cycle
+        }
+
+        $checked[$credentialId] = null;
+
         $credential = new \MultiFlexi\Credential($credentialId);
         $credType = $credential->getCredentialType();
 
@@ -94,7 +110,10 @@ class CredentialHealthCheck extends AbstractDuty
             return;
         }
 
-        $result = $proto->checkAvailability();
+        $result = class_exists('\\MultiFlexi\\CredentialAvailabilityCache')
+            ? (new \MultiFlexi\CredentialAvailabilityCache())->check($credential)
+            : $proto->checkAvailability();
+        $checked[$credentialId] = $result;
 
         // Unknown = no check implemented, skip silently
         if ($result->state === \MultiFlexi\CredentialState::Unknown) {
