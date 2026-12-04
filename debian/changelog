@@ -9,6 +9,8 @@ multiflexi-housekeeper (1.0.0) UNRELEASED; urgency=low
   * Supports --dry-run mode and MULTIFLEXI_HOUSEKEEPER_SKIP_DUTIES.
 
   [ vitex ]
+  * Order HouseKeeper after local MariaDB/MySQL and PostgreSQL services
+    without requiring a local database on SQLite or remote deployments.
   * CredentialHealthCheck: one check per credential per cycle, read from
     the shared CredentialAvailabilityCache when available (spoje#20887).
 

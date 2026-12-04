@@ -25,6 +25,23 @@ To preview what would be done without making changes:
 
   sudo -u multiflexi multiflexi-housekeeper --dry-run
 
+Database Startup Ordering
+-------------------------
+
+The service starts after mariadb.service, mysql.service and postgresql.service
+when those units are also being started. These are ordering dependencies only:
+HouseKeeper does not start or require a local database server. SQLite and remote
+database installations do not need a local database service.
+
+For a local database, enable its service so systemd starts it at boot. Ordering
+alone does not start an otherwise inactive database.
+
+A remote database cannot be ordered by the local systemd instance. HouseKeeper
+checks the configured database connection before loading its Unix user and
+retries failures six times, waiting 10, 20, 30, 40, 50 and 60 seconds. This also
+handles a local database that is not ready yet. If the connection still fails,
+the service exits with an error; the hourly timer can try again on its next run.
+
 Daemon Mode
 -----------
 

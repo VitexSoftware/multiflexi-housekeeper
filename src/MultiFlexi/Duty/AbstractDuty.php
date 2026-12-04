@@ -29,7 +29,6 @@ abstract class AbstractDuty extends \Ease\Sand
     public function __construct(bool $dryRun = false)
     {
         $this->dryRun = $dryRun;
-        parent::__construct();
     }
 
     /**

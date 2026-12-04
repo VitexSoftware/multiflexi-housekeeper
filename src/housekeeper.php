@@ -36,7 +36,6 @@ if (strtolower(\Ease\Shared::cfg('APP_DEBUG', 'false')) === 'true') {
 
 \define('EASE_LOGGER', implode('|', $loggers));
 new \MultiFlexi\Defaults();
-\Ease\Shared::user(new \MultiFlexi\UnixUser());
 
 function waitForDatabase(): void
 {
@@ -74,6 +73,7 @@ fwrite($lockFp, (string) getmypid());
 fflush($lockFp);
 
 waitForDatabase();
+\Ease\Shared::user(new \MultiFlexi\UnixUser());
 
 $housekeeper = new Housekeeper($dryRun);
 $housekeeper->logBanner(sprintf(

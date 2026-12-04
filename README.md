@@ -56,6 +56,11 @@ multiflexi-housekeeper.service  (Type=oneshot, User=multiflexi)
 down is executed immediately on next boot. `RandomizedDelaySec=300` spreads
 simultaneous runs across multi-server deployments by up to five minutes.
 
+At startup, HouseKeeper waits for the database before loading the Unix user
+or starting maintenance duties. Failed connection attempts are logged and
+retried six times with increasing delays (10, 20, 30, 40, 50 and 60 seconds).
+If the database remains unavailable, the service exits with an error.
+
 ---
 
 ## Duties
@@ -204,6 +209,9 @@ Persistent=true
 ### `multiflexi-housekeeper.service`
 
 ```ini
+[Unit]
+After=network.target mariadb.service mysql.service postgresql.service
+
 [Service]
 Type=oneshot
 User=multiflexi
@@ -214,6 +222,13 @@ TimeoutStartSec=600
 
 The `EnvironmentFile` is re-read on every timer trigger — no service restart
 is needed after changing configuration variables.
+
+The service waits for local MariaDB/MySQL or PostgreSQL services when they
+are also starting, but does not start or require them. Enable your local
+database service at boot if you use one. SQLite and remote databases do not
+require any local database service. For remote databases, service ordering
+cannot guarantee connectivity; HouseKeeper uses the startup connection
+retries described above.
 
 ---
 

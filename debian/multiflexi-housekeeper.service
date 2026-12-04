@@ -1,6 +1,6 @@
 [Unit]
 Description=MultiFlexi HouseKeeper - periodic maintenance
-After=network.target
+After=network.target mariadb.service mysql.service postgresql.service
 
 [Service]
 Type=oneshot

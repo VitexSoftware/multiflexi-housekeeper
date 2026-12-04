@@ -41,8 +41,8 @@ class GracefulShutdownTest extends TestCase
         return new class($name, $onPerform) extends AbstractDuty {
             public function __construct(string $name, private \Closure $onPerform)
             {
+                parent::__construct();
                 $this->name = $name;
-                $this->dryRun = false;
             }
 
             public function perform(): array
