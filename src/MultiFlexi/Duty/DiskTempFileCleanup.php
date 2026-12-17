@@ -55,7 +55,8 @@ class DiskTempFileCleanup extends AbstractDuty
         );
 
         foreach ($iterator as $file) {
-            if (!$file->isFile()) {
+            // never follow symlinks and leave files of other users alone
+            if ($file->isLink() || !$file->isFile() || $file->getOwner() !== posix_geteuid()) {
                 continue;
             }
 
@@ -63,9 +64,9 @@ class DiskTempFileCleanup extends AbstractDuty
                 continue;
             }
 
-            $path = $file->getRealPath();
+            $path = $file->getPathname();
 
-            if (\in_array($path, $activeResultFiles, true)) {
+            if (\in_array($file->getRealPath(), $activeResultFiles, true)) {
                 $this->log("Skipping {$path} — referenced by an active job", 'debug');
 
                 continue;
