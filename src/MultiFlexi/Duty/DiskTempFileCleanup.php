@@ -49,6 +49,9 @@ class DiskTempFileCleanup extends AbstractDuty
 
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($tmpDir, \FilesystemIterator::SKIP_DOTS),
+            \RecursiveIteratorIterator::LEAVES_ONLY,
+            // skip directories of other users (e.g. systemd-private-* in /tmp)
+            \RecursiveIteratorIterator::CATCH_GET_CHILD,
         );
 
         foreach ($iterator as $file) {

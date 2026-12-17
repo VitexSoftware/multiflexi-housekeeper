@@ -7,6 +7,7 @@ multiflexi-housekeeper (1.0.0) UNRELEASED; urgency=low
     RuntemplateCounterRecalc, CredentialHealthCheck.
   * Runs as systemd timer (hourly, Persistent=true) or long-running daemon.
   * Supports --dry-run mode and MULTIFLEXI_HOUSEKEEPER_SKIP_DUTIES.
+  * DiskTempFileCleanup: skip unreadable subdirectories instead of failing.
 
   [ vitex ]
   * Order HouseKeeper after local MariaDB/MySQL and PostgreSQL services
