@@ -49,7 +49,9 @@ class LogPruning extends AbstractDuty
             if (!$this->dryRun) {
                 $sql = 'DELETE FROM log WHERE id NOT IN (SELECT id FROM (SELECT id FROM log ORDER BY id DESC LIMIT ?) AS t)';
                 $stmt = $pdo->prepare($sql);
-                $stmt->execute([$keep]);
+                // MariaDB rejects a quoted LIMIT, so the value must be bound as integer
+                $stmt->bindValue(1, $keep, \PDO::PARAM_INT);
+                $stmt->execute();
                 $affected = $stmt->rowCount();
                 $this->log("Pruned {$affected} rows from log table");
             } else {
