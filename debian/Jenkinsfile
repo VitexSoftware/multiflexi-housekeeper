@@ -2,10 +2,9 @@
 
 // Current version of this Pipeline https://github.com/VitexSoftware/BuildImages/blob/main/Test/Jenkinsfile-parael
 
-// debian:forky disabled: Forky is still unstable/research-only.
-// The full Debian package ecosystem is not yet available for Forky.
-// Re-enable once the stack builds cleanly for Forky.
-String[] distributions = ['debian:bookworm', 'debian:trixie', 'ubuntu:jammy', 'ubuntu:noble']
+String[] distributions = ['debian:bookworm', 'debian:trixie', 'ubuntu:jammy', 'ubuntu:noble',
+            'ubuntu:resolute',
+            'debian:forky',]
 
 String vendor = 'vitexsoftware'
 //String distroFamily = ''
@@ -22,6 +21,7 @@ properties([
 node() {
     ansiColor('xterm') {
         stage('SCM Checkout') {
+            sh 'sudo chown -R jenkins:jenkins . 2>/dev/null || true'
             checkout scm
             // Checked out once here; every parallel branch below unstashes
             // this instead of hitting GitHub again, so a wide build matrix
